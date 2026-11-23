@@ -179,8 +179,8 @@ def identify_solidcore_classes(events):
         if any(keyword in title for keyword in ['cardio session', 'upper push', 'upper pull', 'lower body']):
             continue
 
-        # Check if event is a Solidcore class (matches: solidcore, signature50, focus50, advanced65, or power30)
-        if any(keyword in title for keyword in ['solidcore', 'signature50', 'focus50', 'advanced65', 'power30']):
+        # Check if event is a Solidcore class (matches: solidcore, signature50, focus50, advanced65, advanced50, full body, or power30)
+        if any(keyword in title for keyword in ['solidcore', 'signature50', 'focus50', 'advanced65', 'advanced50', 'full body', 'power30']):
             # Parse start and end times
             start = event['start'].get('dateTime', event['start'].get('date'))
             end = event['end'].get('dateTime', event['end'].get('date'))
