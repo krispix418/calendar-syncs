@@ -7,7 +7,7 @@ Personal fitness calendar automation — syncs Solidcore class bookings from Gma
 Two scripts work together to keep a fitness calendar fully automated:
 
 1. **Solidcore Sync** — scans Gmail for MindBody booking/cancellation emails and creates (or removes) the corresponding Google Calendar events
-2. **Gym Scheduler** — generates a month of gym workout events, scheduling around Solidcore classes, rest days, and vacation blocks
+2. **Gym Scheduler** — generates a month of light morning workouts (Pilates x strength), scheduling around Solidcore classes, your busiest days, and vacation blocks
 
 ## Architecture
 
@@ -27,7 +27,7 @@ gym-split-scheduler/
   workout_scheduler.py ← reads calendar, applies scheduling logic, creates gym events
         │
         ▼
-Google Calendar (full month of gym + cardio events)
+Google Calendar (month of morning gym sessions)
 ```
 
 Both scripts share a single OAuth2 credential and virtual environment at the repo root.
@@ -41,16 +41,13 @@ Both scripts share a single OAuth2 credential and virtual environment at the rep
 - Duplicate-safe — checks for existing events before creating
 
 ### Gym Scheduler
-- **Tuesday / Thursday**: rest days — always skipped
-- **Monday / Friday**: full workout at 7:15 AM (skipped if Solidcore that day)
-- **Wednesday**: full workout at 8:00 PM (skipped if Solidcore that day)
-- **Saturday / Sunday**: full workout always (Solidcore doesn't block weekends)
+- **5 sessions a week**, about 40 min each, starting at 8:00 AM (slides to the nearest free slot between 7:30 and 10:00 AM)
+- **Rest days**: the busiest days of each week, based on booked calendar hours
+- **Solidcore days**: a short 20 min Stairmaster finisher, in the morning for an evening class or 30 min after a morning class
 - **Vacation days**: multi-day all-day calendar events are detected and skipped automatically
 
-### Workout Rotation
-4-day upper/lower split cycling through: Upper Push → Lower Hamstrings → Upper Pull → Lower Quads
-
-Each calendar event includes full exercise details, current weights/reps, and cardio.
+### Workout Themes
+Four full-body themes rotate by date: Core + Glutes → Strength Sculpt → Flow + Mobility → Pilates Burn. Each calendar event lists the exercises, sets and reps, swaps that never need a machine, and a Stairmaster finish. Nothing is tracked, so there is no weight progression or deload. See `gym-split-scheduler/README.md` for details.
 
 ## Project Structure
 
@@ -69,8 +66,7 @@ calendar-syncs/
 │
 └── gym-split-scheduler/           # Monthly gym workout scheduler
     ├── workout_scheduler.py       # Main scheduler
-    ├── workout_plan.json          # Exercises, sets, reps, cardio
-    ├── progression_state.json     # Tracks weights + deload cycle
+    ├── workout_plan.json          # Themes, exercises, swaps, scheduling settings
     └── run_gym_sync.sh            # Shell wrapper for cron
 ```
 
