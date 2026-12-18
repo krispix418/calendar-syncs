@@ -1,7 +1,7 @@
 {
   "program_info": {
     "name": "Pilates x Strength",
-    "goal": "Light, consistent full-body movement most days: Pilates-style core and glute work plus easy strength, finished with the Stairmaster.",
+    "goal": "Light, consistent full-body movement most days: Pilates-style core and glute work plus easy strength with dumbbells and kettlebells, finished with the Stairmaster.",
     "effort_note": "Easy-to-moderate effort, about 5-6 out of 10. Stop with 2-3 reps left in the tank and use whatever load feels smooth."
   },
   "schedule": {
@@ -13,10 +13,31 @@
     "solidcore_buffer_minutes": 30,
     "solidcore_search_minutes": 90,
     "location": "Building gym",
-    "rest_day_tiebreak": ["sunday", "wednesday", "thursday", "saturday", "tuesday", "monday", "friday"],
-    "solidcore_keywords": ["solidcore", "signature50", "focus50", "advanced65", "advanced50", "full body", "power30"]
+    "rest_day_tiebreak": [
+      "sunday",
+      "wednesday",
+      "thursday",
+      "saturday",
+      "tuesday",
+      "monday",
+      "friday"
+    ],
+    "solidcore_keywords": [
+      "solidcore",
+      "signature50",
+      "focus50",
+      "advanced65",
+      "advanced50",
+      "full body",
+      "power30"
+    ]
   },
-  "theme_order": ["core_glutes", "strength_sculpt", "flow_mobility", "pilates_burn"],
+  "theme_order": [
+    "core_glutes",
+    "strength_sculpt",
+    "flow_mobility",
+    "pilates_burn"
+  ],
   "themes": {
     "core_glutes": {
       "name": "Core + Glutes",
@@ -24,40 +45,59 @@
       "color_id": "4",
       "warmup": {
         "minutes": 5,
-        "steps": ["Cat-cow x 10", "Hip circles x 8 each direction", "Glute bridge hold, 30 seconds"]
+        "steps": [
+          "Cat-cow x 10",
+          "Hip circles x 8 each direction",
+          "Glute bridge hold, 30 seconds"
+        ]
       },
       "main": {
         "minutes": 17,
         "exercises": [
           {
-            "name": "Glute bridge",
-            "prescription": "3 x 15",
-            "swaps": ["Banded glute bridge", "Hip thrust on a bench (light)"],
-            "cue": "Ribs down, squeeze at the top for 1 second."
+            "name": "Dumbbell goblet squat",
+            "prescription": "3 x 12",
+            "swaps": [
+              "Kettlebell goblet squat",
+              "Bodyweight squat to a bench"
+            ],
+            "cue": "Chest tall, knees track over toes."
           },
           {
             "name": "Cable kickback",
             "prescription": "3 x 12 per side",
-            "swaps": ["Banded kickback", "Donkey kick on the mat"],
+            "swaps": [
+              "Donkey kick on the mat",
+              "Standing glute kickback, bodyweight"
+            ],
             "cue": "Move from the hip, keep your back still."
+          },
+          {
+            "name": "Glute bridge",
+            "prescription": "3 x 15",
+            "swaps": [
+              "Single-leg glute bridge",
+              "Dumbbell hip thrust on a bench"
+            ],
+            "cue": "Ribs down, squeeze at the top for 1 second."
           },
           {
             "name": "Dead bug",
             "prescription": "3 x 10 per side",
-            "swaps": ["Heel taps with bent knees", "Reverse crunch"],
+            "swaps": [
+              "Heel taps with bent knees",
+              "Reverse crunch"
+            ],
             "cue": "Low back stays heavy on the mat."
           },
           {
             "name": "Side plank with hip dip",
             "prescription": "2 x 10 per side",
-            "swaps": ["Forearm side plank hold, 20-30 seconds", "Side-lying leg lift"],
+            "swaps": [
+              "Forearm side plank hold, 20-30 seconds",
+              "Side-lying leg lift"
+            ],
             "cue": "Long line from head to heels."
-          },
-          {
-            "name": "Pallof press",
-            "prescription": "3 x 10 per side",
-            "swaps": ["Band anti-rotation press", "Light cable woodchop"],
-            "cue": "Resist the twist, exhale as you press."
           }
         ]
       },
@@ -67,49 +107,72 @@
       },
       "cooldown": {
         "minutes": 3,
-        "steps": ["Figure-4 stretch, 45 seconds per side", "Child's pose, 45 seconds"]
+        "steps": [
+          "Figure-4 stretch, 45 seconds per side",
+          "Child's pose, 45 seconds"
+        ]
       }
     },
     "strength_sculpt": {
       "name": "Strength Sculpt",
-      "focus": "Light full-body strength",
+      "focus": "Light full-body strength with kettlebells and dumbbells",
       "color_id": "3",
       "warmup": {
         "minutes": 5,
-        "steps": ["Arm circles x 10", "Bodyweight squats x 10", "Hip hinges x 10", "Band pull-aparts x 12"]
+        "steps": [
+          "Arm circles x 10",
+          "Bodyweight squats x 10",
+          "Hip hinges x 10",
+          "Shoulder blade squeezes x 12"
+        ]
       },
       "main": {
         "minutes": 22,
         "exercises": [
           {
-            "name": "Goblet squat",
+            "name": "Kettlebell sumo squat",
             "prescription": "3 x 12",
-            "swaps": ["Leg press (light)", "Box squat with bodyweight"],
-            "cue": "Chest tall, knees track over toes."
+            "swaps": [
+              "Dumbbell sumo squat",
+              "Bodyweight sumo squat"
+            ],
+            "cue": "Toes out, sit between your knees."
           },
           {
             "name": "Dumbbell Romanian deadlift",
             "prescription": "3 x 12",
-            "swaps": ["Cable pull-through", "Seated leg curl machine"],
+            "swaps": [
+              "Kettlebell Romanian deadlift",
+              "Single-leg Romanian deadlift, bodyweight"
+            ],
             "cue": "Push hips back, soft knees, feel the hamstrings."
           },
           {
-            "name": "Lat pulldown",
-            "prescription": "3 x 12",
-            "swaps": ["Seated cable row", "One-arm dumbbell row"],
-            "cue": "Pull elbows to your back pockets."
+            "name": "One-arm kettlebell row",
+            "prescription": "3 x 10 per side",
+            "swaps": [
+              "One-arm dumbbell row",
+              "Bent-over dumbbell row"
+            ],
+            "cue": "Pull the elbow toward your back pocket."
           },
           {
-            "name": "Dumbbell shoulder press",
-            "prescription": "3 x 10",
-            "swaps": ["Machine shoulder press", "Light lateral raises, 3 x 12"],
+            "name": "Kettlebell shoulder press",
+            "prescription": "3 x 10 per side",
+            "swaps": [
+              "Dumbbell shoulder press",
+              "Light dumbbell lateral raises, 3 x 12"
+            ],
             "cue": "Ribs stacked over hips, no arching."
           },
           {
-            "name": "Incline push-up",
-            "prescription": "2 x 10",
-            "swaps": ["Chest press machine", "Knee push-up"],
-            "cue": "Body in one straight line."
+            "name": "Plank to downward dog",
+            "prescription": "2 x 8",
+            "swaps": [
+              "Incline push-up",
+              "Knee push-up"
+            ],
+            "cue": "Push the floor away, long spine."
           }
         ]
       },
@@ -119,16 +182,22 @@
       },
       "cooldown": {
         "minutes": 3,
-        "steps": ["Standing quad stretch, 30 seconds per side", "Doorway chest opener, 45 seconds"]
+        "steps": [
+          "Standing quad stretch, 30 seconds per side",
+          "Doorway chest opener, 45 seconds"
+        ]
       }
     },
     "flow_mobility": {
       "name": "Flow + Mobility",
-      "focus": "Easy day: mobility flow, light stability, longer Stairmaster",
+      "focus": "Easy day: mobility flow, beginner strength-flow moves, longer Stairmaster",
       "color_id": "2",
       "warmup": {
         "minutes": 3,
-        "steps": ["Cat-cow x 8", "Arm circles x 8"]
+        "steps": [
+          "Cat-cow x 8",
+          "Arm circles x 8"
+        ]
       },
       "main": {
         "minutes": 14,
@@ -136,31 +205,45 @@
           {
             "name": "Thread the needle",
             "prescription": "8 per side, slow",
-            "swaps": ["Open book rotation on your side"],
+            "swaps": [
+              "Open book rotation on your side"
+            ],
             "cue": "Breathe into the stretch."
           },
           {
             "name": "World's greatest stretch",
             "prescription": "5 per side",
-            "swaps": ["Lunge with rotation", "Low lunge hold, 30 seconds per side"],
+            "swaps": [
+              "Lunge with rotation",
+              "Low lunge hold, 30 seconds per side"
+            ],
             "cue": "Reach the top arm toward the ceiling."
           },
           {
-            "name": "90/90 hip switches",
-            "prescription": "10 total",
-            "swaps": ["Seated figure-4 stretch, 45 seconds per side"],
-            "cue": "Sit tall, move slowly."
+            "name": "Dragon squat, beginner version",
+            "prescription": "3 x 5 per side",
+            "swaps": [
+              "Cossack squat to a comfortable depth",
+              "Shallow curtsy lunge"
+            ],
+            "cue": "Hold a rack or cable column for balance and keep the range small."
           },
           {
             "name": "Bird dog",
             "prescription": "3 x 8 per side",
-            "swaps": ["Tabletop toe taps", "Quadruped hold, 20 seconds"],
+            "swaps": [
+              "Tabletop toe taps",
+              "Quadruped hold, 20 seconds"
+            ],
             "cue": "Hips level, pause at full extension."
           },
           {
             "name": "Prone Y raises",
             "prescription": "2 x 12",
-            "swaps": ["Light cable face pull", "Band pull-aparts"],
+            "swaps": [
+              "Superman hold, 20 seconds",
+              "Reverse snow angels on the mat"
+            ],
             "cue": "Thumbs up, squeeze shoulder blades."
           }
         ]
@@ -171,7 +254,10 @@
       },
       "cooldown": {
         "minutes": 3,
-        "steps": ["Hamstring stretch, 45 seconds per side", "Couch stretch, 45 seconds per side"]
+        "steps": [
+          "Hamstring stretch, 45 seconds per side",
+          "Couch stretch, 45 seconds per side"
+        ]
       }
     },
     "pilates_burn": {
@@ -180,7 +266,11 @@
       "color_id": "6",
       "warmup": {
         "minutes": 5,
-        "steps": ["Cat-cow x 10", "Bodyweight squats x 10", "Leg swings x 10 per side"]
+        "steps": [
+          "Cat-cow x 10",
+          "Bodyweight squats x 10",
+          "Leg swings x 10 per side"
+        ]
       },
       "main": {
         "minutes": 17,
@@ -188,32 +278,47 @@
           {
             "name": "Split squat, slow tempo (3 seconds down)",
             "prescription": "3 x 10 per side",
-            "swaps": ["Low step-up", "Single-leg leg press"],
+            "swaps": [
+              "Reverse lunge, bodyweight",
+              "Low step-up"
+            ],
             "cue": "Front heel heavy, torso tall."
           },
           {
             "name": "Wall sit",
             "prescription": "3 x 30-45 seconds",
-            "swaps": ["Sumo squat pulses, bodyweight", "Leg press hold"],
+            "swaps": [
+              "Sumo squat pulses, bodyweight",
+              "Bodyweight squat hold, 30 seconds"
+            ],
             "cue": "Thighs parallel, breathe steadily."
           },
           {
-            "name": "Seated cable row, slow tempo",
-            "prescription": "3 x 12",
-            "swaps": ["Band row", "One-arm dumbbell row"],
-            "cue": "Squeeze at the back, 3 seconds back out."
+            "name": "Hamstring bridge walkouts",
+            "prescription": "3 x 6",
+            "swaps": [
+              "Single-leg glute bridge",
+              "Bridge marches"
+            ],
+            "cue": "Hips stay lifted as you walk your feet out."
           },
           {
-            "name": "Double leg lowers",
-            "prescription": "3 x 10",
-            "swaps": ["Tabletop toe taps", "Hundred prep"],
-            "cue": "Only go as low as your low back stays flat."
+            "name": "Bicycle crunch",
+            "prescription": "3 x 12 per side",
+            "swaps": [
+              "Reverse crunch",
+              "Classic crunch, feet down"
+            ],
+            "cue": "Slow and controlled, shoulder toward the opposite knee."
           },
           {
-            "name": "Plank shoulder taps",
-            "prescription": "2 x 20 taps",
-            "swaps": ["Forearm plank, 30-45 seconds", "Incline plank on a bench"],
-            "cue": "Hips stay still while hands move."
+            "name": "Forearm plank",
+            "prescription": "3 x 30-45 seconds",
+            "swaps": [
+              "Plank shoulder taps, 2 x 20 taps",
+              "Incline plank on a bench"
+            ],
+            "cue": "Squeeze glutes, ribs down, one long line."
           }
         ]
       },
@@ -223,50 +328,34 @@
       },
       "cooldown": {
         "minutes": 3,
-        "steps": ["Hip flexor stretch, 45 seconds per side", "Seated forward fold, 45 seconds"]
+        "steps": [
+          "Hip flexor stretch, 45 seconds per side",
+          "Seated forward fold, 45 seconds"
+        ]
       }
     }
   },
   "solidcore_day_finisher": {
-    "name": "Core + Mobility Finisher",
-    "focus": "Short top-up on Solidcore days, no Stairmaster",
+    "name": "Stairmaster Finisher",
+    "focus": "Short top-up on Solidcore days: warm up, Stairmaster, stretch",
     "color_id": "1",
     "warmup": {
       "minutes": 2,
-      "steps": ["Cat-cow x 6", "Hip circles x 6 each direction"]
-    },
-    "main": {
-      "minutes": 14,
-      "exercises": [
-        {
-          "name": "Dead bug",
-          "prescription": "2 x 10 per side",
-          "swaps": ["Heel taps with bent knees"],
-          "cue": "Low back stays heavy on the mat."
-        },
-        {
-          "name": "Side plank",
-          "prescription": "2 x 20 seconds per side",
-          "swaps": ["Side-lying leg lift"],
-          "cue": "Long line from head to heels."
-        },
-        {
-          "name": "Bird dog",
-          "prescription": "2 x 8 per side",
-          "swaps": ["Tabletop toe taps"],
-          "cue": "Hips level, pause at full extension."
-        },
-        {
-          "name": "90/90 hip switches",
-          "prescription": "10 total",
-          "swaps": ["Seated figure-4 stretch, 45 seconds per side"],
-          "cue": "Sit tall, move slowly."
-        }
+      "steps": [
+        "Cat-cow x 6",
+        "Hip circles x 6 each direction"
       ]
     },
+    "stairmaster": {
+      "minutes": 15,
+      "note": "Easy-to-moderate pace. Do 10 if class wiped you out."
+    },
     "cooldown": {
-      "minutes": 4,
-      "steps": ["Hamstring stretch, 45 seconds per side", "Child's pose, 60 seconds", "Figure-4 stretch, 45 seconds per side"]
+      "minutes": 3,
+      "steps": [
+        "Hamstring stretch, 45 seconds per side",
+        "Figure-4 stretch, 45 seconds per side"
+      ]
     }
   }
 }

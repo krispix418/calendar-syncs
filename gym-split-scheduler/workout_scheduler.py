@@ -419,14 +419,15 @@ def format_description(definition, effort_note):
     lines.extend(f"• {step}" for step in warmup['steps'])
     lines.append("")
 
-    main = definition['main']
-    lines.append(f"💪 MAIN BLOCK ({main['minutes']} min):")
-    lines.append("")
-    for i, exercise in enumerate(main['exercises'], 1):
-        lines.append(f"{i}. {exercise['name']}: {exercise['prescription']}")
-        lines.append(f"   Swap if busy: {' | '.join(exercise['swaps'])}")
-        lines.append(f"   → {exercise['cue']}")
+    if 'main' in definition:
+        main = definition['main']
+        lines.append(f"💪 MAIN BLOCK ({main['minutes']} min):")
         lines.append("")
+        for i, exercise in enumerate(main['exercises'], 1):
+            lines.append(f"{i}. {exercise['name']}: {exercise['prescription']}")
+            lines.append(f"   Swap if busy: {' | '.join(exercise['swaps'])}")
+            lines.append(f"   → {exercise['cue']}")
+            lines.append("")
 
     if 'stairmaster' in definition:
         stairs = definition['stairmaster']
