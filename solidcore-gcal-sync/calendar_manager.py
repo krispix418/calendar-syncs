@@ -21,6 +21,11 @@ logger = logging.getLogger(__name__)
 
 # Constants
 EASTERN_TZ = pytz.timezone('America/New_York')
+AUTO_CREATED_MARKER = 'auto-created by solidcore calendar sync'
+SOLIDCORE_TITLE_KEYWORDS = (
+    'solidcore', 'signature50', 'focus50', 'advanced65', 'advanced50',
+    'full body', 'power30',
+)
 
 
 def create_calendar_events(
@@ -490,9 +495,10 @@ def _find_matching_events(
     Find calendar events matching a cancellation.
 
     An event matches if:
-    1. Start time matches within 2 minutes (accounts for timezone handling)
-    2. Location contains the cancellation location (fuzzy match)
-    3. Event is a Solidcore class (optional: "solidcore" in title)
+    1. It is a Solidcore class (auto-created marker in the description, or a
+       known class name in the title)
+    2. Start time matches within 2 minutes (accounts for timezone handling)
+    3. It has a location, and that location matches the cancellation's (fuzzy)
 
     Args:
         cancellation: Cancellation dictionary with date, time, location, original_datetime
@@ -537,9 +543,24 @@ def _find_matching_events(
                 if not time_match:
                     continue
 
-                # Check location match
+                # Only ever delete Solidcore classes, never other events at that time
+                event_title = event.get('summary', '').lower()
+                event_description = event.get('description', '').lower()
+                is_solidcore = (
+                    AUTO_CREATED_MARKER in event_description or
+                    any(keyword in event_title for keyword in SOLIDCORE_TITLE_KEYWORDS)
+                )
+
+                if not is_solidcore:
+                    logger.debug(
+                        f"Skipping non-Solidcore event at matching time: {event.get('summary')}"
+                    )
+                    continue
+
+                # Check location match. An empty event location is never a match:
+                # '' is "in" every string, which used to match any event at that time.
                 event_location = event.get('location', '').lower().strip()
-                location_match = (
+                location_match = bool(event_location) and (
                     cancel_location in event_location or
                     event_location in cancel_location or
                     _locations_similar(cancel_location, event_location)
@@ -551,14 +572,9 @@ def _find_matching_events(
                     )
                     continue
 
-                # Optionally check if event is Solidcore-related
-                event_title = event.get('summary', '').lower()
-                is_solidcore = 'solidcore' in event_title or 'signature50' in event_title
-
                 logger.debug(
                     f"Potential match found: {event.get('summary')} at "
-                    f"{event_start.isoformat()} (time_diff: {time_diff_seconds}s, "
-                    f"solidcore: {is_solidcore})"
+                    f"{event_start.isoformat()} (time_diff: {time_diff_seconds}s)"
                 )
 
                 # Add to matches
