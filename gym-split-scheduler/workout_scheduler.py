@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Gym Workout Calendar Scheduler
+Gym Workout Calendar Scheduler (Pilates x Strength)
 
-Generates a full month of gym workout calendar events based on:
-- Pre-defined workout plan (workout_plan.json)
-- Current progression state (progression_state.json)
-- Existing Solidcore class schedule (from Google Calendar)
-- Scheduling rules (weekday/weekend timing logic)
+Generates a month of morning gym sessions as Google Calendar events:
+- Themes and exercises come from workout_plan.json
+- Each week, the busiest days become rest days
+- Sessions start around 8am and slide to the nearest free slot
+- On Solidcore days a short core + mobility finisher is scheduled instead
 
 Usage:
     python workout_scheduler.py --month YYYY-MM [--dry-run]
@@ -17,17 +17,16 @@ import os
 import json
 import argparse
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date, time
 from calendar import monthrange
 import pytz
 
 # Add parent directory to path to import auth module
 sys.path.append('..')
 
-# Import Google Calendar API
 from googleapiclient.discovery import build
 
-# Import auth module after changing to parent directory context
+
 def authenticate():
     """
     Authenticate with Google Calendar API.
@@ -37,45 +36,35 @@ def authenticate():
     Returns:
         credentials: Google API credentials object
     """
-    # Save current directory
     original_dir = os.getcwd()
 
     try:
-        # Change to parent directory where credentials.json is located
         parent_dir = os.path.dirname(original_dir)
         os.chdir(parent_dir)
 
-        # Import and call get_credentials
         from auth import get_credentials
-        credentials = get_credentials()
-
-        return credentials
+        return get_credentials()
     finally:
-        # Always return to original directory
         os.chdir(original_dir)
 
-# Constants
+
 EASTERN = pytz.timezone('US/Eastern')
 CALENDAR_ID = 'primary'
 
-# Workout title mappings
-WORKOUT_TITLES = {
-    "upper_push": "Upper Push",
-    "lower_hamstring_posterior": "Lower Body - Hamstrings",
-    "upper_pull": "Upper Pull",
-    "lower_quad_glute": "Lower Body - Quads"
+# Private extended property stamped on every event this script creates
+GYM_MARKER_KEY = 'gymScheduler'
+
+# Titles from the previous program, so re-running replaces events it created
+LEGACY_GYM_TITLES = {
+    'Upper Push',
+    'Upper Pull',
+    'Lower Body - Hamstrings',
+    'Lower Body - Quads',
+    'Cardio Session - Post Solidcore',
 }
 
-# Workout durations (in minutes)
-WORKOUT_DURATIONS = {
-    "upper_push": 85,          # 60 min weights + 25 min stairmaster
-    "lower_hamstring_posterior": 105,  # 60 min weights + 45 min walking
-    "upper_pull": 85,          # 60 min weights + 25 min stairmaster
-    "lower_quad_glute": 105,   # 60 min weights + 45 min walking
-    "cardio_only": 25          # 25 min stairmaster only (post-Solidcore)
-}
+WEEKDAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(levelname)s - %(message)s',
@@ -88,19 +77,7 @@ logger = logging.getLogger(__name__)
 
 
 def load_json(filepath):
-    """
-    Load and parse JSON file.
-
-    Args:
-        filepath: Path to JSON file
-
-    Returns:
-        dict: Parsed JSON data
-
-    Raises:
-        FileNotFoundError: If file doesn't exist
-        json.JSONDecodeError: If invalid JSON
-    """
+    """Load and parse a JSON file."""
     if not os.path.exists(filepath):
         raise FileNotFoundError(f"File not found: {filepath}")
 
@@ -108,39 +85,31 @@ def load_json(filepath):
         return json.load(f)
 
 
-def save_json(filepath, data):
-    """
-    Save data to JSON file with pretty formatting.
-
-    Args:
-        filepath: Path to save JSON file
-        data: Dictionary to save
-    """
-    with open(filepath, 'w') as f:
-        json.dump(data, f, indent=2)
-    logger.info(f"Saved JSON to {filepath}")
+def date_key(day):
+    """Format a date as YYYY-MM-DD."""
+    return day.strftime('%Y-%m-%d')
 
 
-def get_month_calendar_events(credentials, year, month):
-    """
-    Fetch all calendar events for a given month.
+def at(day, clock):
+    """Timezone-aware datetime for a date and a time of day."""
+    return EASTERN.localize(datetime.combine(day, clock))
 
-    Args:
-        credentials: Google API credentials
-        year: Integer year (e.g., 2025)
-        month: Integer month (1-12)
 
-    Returns:
-        list: List of calendar event dictionaries from Google Calendar API
-    """
-    service = build('calendar', 'v3', credentials=credentials)
+def parse_clock(value):
+    """Parse 'HH:MM' into a time."""
+    return datetime.strptime(value, '%H:%M').time()
 
-    # Define time range for the entire month
-    time_min = datetime(year, month, 1, 0, 0, 0, tzinfo=EASTERN).isoformat()
 
-    # Get last day of month
+def parse_event_dt(value):
+    """Parse a Google Calendar dateTime string into Eastern time."""
+    return datetime.fromisoformat(value.replace('Z', '+00:00')).astimezone(EASTERN)
+
+
+def get_month_calendar_events(service, year, month):
+    """Fetch all calendar events for a given month."""
     _, last_day = monthrange(year, month)
-    time_max = datetime(year, month, last_day, 23, 59, 59, tzinfo=EASTERN).isoformat()
+    time_min = at(date(year, month, 1), time(0, 0)).isoformat()
+    time_max = at(date(year, month, last_day), time(23, 59, 59)).isoformat()
 
     logger.info(f"Fetching calendar events from {time_min} to {time_max}")
 
@@ -149,66 +118,51 @@ def get_month_calendar_events(credentials, year, month):
         timeMin=time_min,
         timeMax=time_max,
         singleEvents=True,
-        orderBy='startTime'
+        orderBy='startTime',
+        maxResults=2500
     ).execute()
 
     events = events_result.get('items', [])
     logger.info(f"Found {len(events)} total events in calendar for {year}-{month:02d}")
-
     return events
 
 
-def identify_solidcore_classes(events):
-    """
-    Filter events to find Solidcore classes.
+def is_gym_event(event):
+    """True for events created by this scheduler (or by the previous program)."""
+    private = event.get('extendedProperties', {}).get('private', {})
+    return private.get(GYM_MARKER_KEY) == 'true' or event.get('summary', '') in LEGACY_GYM_TITLES
 
-    Args:
-        events: List of calendar events
+
+def is_solidcore_event(event, keywords):
+    """True if the event title looks like a Solidcore class."""
+    title = event.get('summary', '').lower()
+    return any(keyword in title for keyword in keywords)
+
+
+def identify_solidcore_classes(events, keywords):
+    """
+    Find timed Solidcore classes.
 
     Returns:
-        dict: Map of {date_string: {start_time, end_time, is_afternoon}}
-              where date_string is "YYYY-MM-DD"
-              is_afternoon is True if class starts after 12:00 PM
+        dict: {date_string: {'start_time', 'end_time'}} using the first class of each day
     """
     solidcore_schedule = {}
 
     for event in events:
-        title = event.get('summary', '').lower()
-
-        # Skip gym workout events (don't match our own cardio sessions or gym workouts)
-        if any(keyword in title for keyword in ['cardio session', 'upper push', 'upper pull', 'lower body']):
+        if is_gym_event(event) or not is_solidcore_event(event, keywords):
             continue
 
-        # Check if event is a Solidcore class (matches: solidcore, signature50, focus50, advanced65, advanced50, full body, or power30)
-        if any(keyword in title for keyword in ['solidcore', 'signature50', 'focus50', 'advanced65', 'advanced50', 'full body', 'power30']):
-            # Parse start and end times
-            start = event['start'].get('dateTime', event['start'].get('date'))
-            end = event['end'].get('dateTime', event['end'].get('date'))
+        # All-day events (like a "cancel Solidcore" reminder) are not classes
+        if 'dateTime' not in event['start'] or 'dateTime' not in event['end']:
+            continue
 
-            # Convert to datetime objects
-            start_dt = datetime.fromisoformat(start.replace('Z', '+00:00'))
-            end_dt = datetime.fromisoformat(end.replace('Z', '+00:00'))
+        start_dt = parse_event_dt(event['start']['dateTime'])
+        end_dt = parse_event_dt(event['end']['dateTime'])
+        key = date_key(start_dt)
 
-            # Convert to Eastern timezone
-            start_dt = start_dt.astimezone(EASTERN)
-            end_dt = end_dt.astimezone(EASTERN)
-
-            # Check if afternoon (starts at or after 12:00 PM)
-            is_afternoon = start_dt.hour >= 12
-
-            date_string = start_dt.strftime('%Y-%m-%d')
-
-            # Only store if we haven't already found a Solidcore class on this date
-            # (This handles cases where there might be multiple classes - we use the first one)
-            if date_string not in solidcore_schedule:
-                solidcore_schedule[date_string] = {
-                    'start_time': start_dt,
-                    'end_time': end_dt,
-                    'is_afternoon': is_afternoon
-                }
-
-                logger.info(f"Solidcore class found: {date_string} at {start_dt.strftime('%H:%M')} "
-                           f"(afternoon: {is_afternoon})")
+        if key not in solidcore_schedule:
+            solidcore_schedule[key] = {'start_time': start_dt, 'end_time': end_dt}
+            logger.info(f"Solidcore class found: {key} at {start_dt.strftime('%H:%M')}")
 
     logger.info(f"Total Solidcore classes identified: {len(solidcore_schedule)}")
     return solidcore_schedule
@@ -218,579 +172,360 @@ def identify_vacation_days(events):
     """
     Find dates covered by multi-day all-day events (assumed to be vacation/travel).
 
-    Args:
-        events: List of calendar events
-
     Returns:
-        set: Date strings (YYYY-MM-DD) to skip when scheduling gym workouts
+        set: Date strings (YYYY-MM-DD) to skip when scheduling
     """
-    from datetime import date as date_type, timedelta as td
-
     vacation_days = set()
 
     for event in events:
         start = event.get('start', {})
         end = event.get('end', {})
 
-        # All-day events use 'date', not 'dateTime'
         if 'date' not in start or 'dateTime' in start:
             continue
 
-        start_date = date_type.fromisoformat(start['date'])
-        end_date = date_type.fromisoformat(end['date'])  # exclusive end in Google Calendar
+        start_date = date.fromisoformat(start['date'])
+        end_date = date.fromisoformat(end['date'])  # exclusive end in Google Calendar
 
-        # Only care about multi-day spans (>1 day)
         if (end_date - start_date).days <= 1:
             continue
 
         title = event.get('summary', 'Unknown')
         current = start_date
         while current < end_date:
-            day_str = current.strftime('%Y-%m-%d')
-            vacation_days.add(day_str)
-            logger.info(f"Vacation day found: {day_str} (event: \"{title}\")")
-            current += td(days=1)
+            vacation_days.add(date_key(current))
+            logger.info(f"Vacation day found: {date_key(current)} (event: \"{title}\")")
+            current += timedelta(days=1)
 
     logger.info(f"Total vacation days identified: {len(vacation_days)}")
     return vacation_days
 
 
-def delete_gym_events(credentials, year, month, start_day=1, dry_run=False):
+def build_day_index(events, solidcore_keywords):
     """
-    Delete existing gym workout events from target month, starting from start_day.
-
-    Args:
-        credentials: Google API credentials
-        year: Integer year
-        month: Integer month
-        start_day: Integer day of month to start deleting from (default: 1)
-        dry_run: If True, only log what would be deleted
+    Map each date to the timed events that occupy it.
 
     Returns:
-        int: Number of events deleted (or would be deleted)
-
-    Gym events identified by title containing:
-    - "Upper Push"
-    - "Lower Body"
-    - "Upper Pull"
-    - "Cardio Session"
+        dict: {date_string: [(start, end, counts_as_busy), ...]}
+              Gym events, all-day, declined, cancelled and "free" events are ignored.
+              Solidcore classes block time but don't count toward how busy a day is.
     """
-    service = build('calendar', 'v3', credentials=credentials)
-
-    # Get all events for the month
-    events = get_month_calendar_events(credentials, year, month)
-
-    # Cutoff: only delete events on or after start_day
-    cutoff = EASTERN.localize(datetime(year, month, start_day, 0, 0, 0))
-
-    gym_event_keywords = ['Upper Push', 'Lower Body', 'Upper Pull', 'Cardio Session']
-    events_to_delete = []
+    index = {}
 
     for event in events:
-        title = event.get('summary', '')
+        start = event.get('start', {})
+        end = event.get('end', {})
 
-        # Check if this is a gym workout event
-        if any(keyword in title for keyword in gym_event_keywords):
-            # Parse event start time and skip if before cutoff
-            event_start = event['start'].get('dateTime', event['start'].get('date'))
-            event_dt = datetime.fromisoformat(event_start.replace('Z', '+00:00')).astimezone(EASTERN)
-            if event_dt < cutoff:
-                continue
+        if 'dateTime' not in start or 'dateTime' not in end:
+            continue
+        if event.get('status') == 'cancelled' or event.get('transparency') == 'transparent':
+            continue
+        if is_gym_event(event):
+            continue
+        if any(a.get('self') and a.get('responseStatus') == 'declined'
+               for a in event.get('attendees', [])):
+            continue
 
-            events_to_delete.append(event)
+        counts_as_busy = not is_solidcore_event(event, solidcore_keywords)
+        event_start = parse_event_dt(start['dateTime'])
+        event_end = parse_event_dt(end['dateTime'])
 
-            if dry_run:
-                logger.info(f"[DRY RUN] Would delete: {title} on {event_start}")
-            else:
-                logger.info(f"Deleting: {title} on {event_start}")
+        # Clip to each calendar day the event touches
+        day = event_start.date()
+        while day <= event_end.date():
+            seg_start = max(event_start, at(day, time(0, 0)))
+            seg_end = min(event_end, at(day + timedelta(days=1), time(0, 0)))
+            if seg_end > seg_start:
+                index.setdefault(date_key(day), []).append((seg_start, seg_end, counts_as_busy))
+            day += timedelta(days=1)
 
-    # Delete events if not dry run
-    if not dry_run:
-        for event in events_to_delete:
-            try:
-                service.events().delete(
-                    calendarId=CALENDAR_ID,
-                    eventId=event['id']
-                ).execute()
-            except Exception as e:
-                logger.error(f"Error deleting event {event.get('summary')}: {e}")
-
-    logger.info(f"{'[DRY RUN] Would delete' if dry_run else 'Deleted'} "
-               f"{len(events_to_delete)} gym workout events")
-
-    return len(events_to_delete)
+    return index
 
 
-def determine_event_type(date, day_of_week, solidcore_schedule):
+def busy_minutes(day_index, key):
+    """Minutes of non-Solidcore timed events on a date."""
+    return sum(
+        int((end - start).total_seconds() // 60)
+        for start, end, counts in day_index.get(key, [])
+        if counts
+    )
+
+
+def choose_rest_days(candidate_days, day_index, rest_per_week, tiebreak_order):
     """
-    Determine what type of event to create based on V2 rules.
+    Pick the busiest days of each week as rest days.
 
-    Args:
-        date: datetime object for the day
-        day_of_week: Integer (0=Monday, 6=Sunday)
-        solidcore_schedule: Dict from identify_solidcore_classes()
+    A partial week gets a proportional share of rest days. Ties go to
+    whichever weekday comes first in tiebreak_order.
 
     Returns:
-        tuple: (event_type, start_time_or_rule)
-            event_type: "full_workout" or "cardio_only"
-            start_time_or_rule: datetime object or "after_solidcore_plus_30min" or None
-
-    V3 Logic:
-        Tuesday (1) / Thursday (3): always skip — rest days
-        Monday (0) / Friday (4):
-            - WITH Solidcore: skip (no post-Solidcore cardio on weekdays)
-            - WITHOUT Solidcore: full_workout at 7:15 AM
-        Wednesday (2):
-            - WITH Solidcore: skip (no post-Solidcore cardio on weekdays)
-            - WITHOUT Solidcore: full_workout at 8 PM
-
-        Weekends (Sat/Sun):
-            - Always full_workout
-            - WITH Solidcore: after Solidcore + 30 min
-            - WITHOUT Solidcore: 3 PM
+        dict: {date_string: busy_minutes} for the chosen rest days
     """
-    date_string = date.strftime('%Y-%m-%d')
-    solidcore = solidcore_schedule.get(date_string)
+    weeks = {}
+    for day in candidate_days:
+        weeks.setdefault(day - timedelta(days=day.weekday()), []).append(day)
 
-    # Tuesday (1) and Thursday (3): rest days — skip entirely
-    if day_of_week in [1, 3]:
-        return (None, None)
+    def tiebreak_rank(day):
+        name = WEEKDAYS[day.weekday()]
+        return tiebreak_order.index(name) if name in tiebreak_order else len(tiebreak_order)
 
-    # Weekdays: Monday (0), Wednesday (2), Friday (4)
-    if day_of_week in [0, 2, 4]:
-        if solidcore:
-            # WITH Solidcore on a weekday: skip (no post-Solidcore cardio on weekdays)
-            return (None, None)
+    rest_days = {}
+    for _, days in sorted(weeks.items()):
+        quota = (rest_per_week * len(days)) // 7
+        ranked = sorted(days, key=lambda d: (-busy_minutes(day_index, date_key(d)), tiebreak_rank(d)))
+        for day in ranked[:quota]:
+            rest_days[date_key(day)] = busy_minutes(day_index, date_key(day))
 
-        # Monday or Friday WITHOUT Solidcore: full workout at 7 PM
-        if day_of_week in [0, 4]:
-            return ("full_workout", EASTERN.localize(datetime(date.year, date.month, date.day, 19, 0)))
-
-        # Wednesday WITHOUT Solidcore: full workout at 8 PM
-        return ("full_workout", EASTERN.localize(datetime(date.year, date.month, date.day, 20, 0)))
-
-    # Weekends: Saturday (5), Sunday (6)
-    elif day_of_week in [5, 6]:
-        # Always full workout on weekends
-        if solidcore:
-            buffer = timedelta(minutes=30)
-            start_time = solidcore['end_time'] + buffer
-            return ("full_workout", start_time)
-        else:
-            return ("full_workout", EASTERN.localize(datetime(date.year, date.month, date.day, 15, 0)))
-
-    return (None, None)
+    return rest_days
 
 
-def get_ramping_weights(progression_state):
+def find_slot(duration, preferred, earliest, latest, step, busy, now):
     """
-    Get current ramping weights for squats.
-
-    Args:
-        progression_state: Loaded progression_state.json dict
+    Find the free start time closest to `preferred` (later wins ties).
 
     Returns:
-        list: [weight1, weight2, weight3] for the three squat sets
+        tuple: (start_datetime or None, reason or None)
     """
-    if 'ramping_exercises' in progression_state and 'squats' in progression_state['ramping_exercises']:
-        return progression_state['ramping_exercises']['squats']['current_ramp']
-    else:
-        # Fallback to default
-        return [30, 40, 55]
+    starts = []
+    cursor = earliest
+    while cursor <= latest:
+        starts.append(cursor)
+        cursor += timedelta(minutes=step)
+
+    starts.sort(key=lambda s: (abs((s - preferred).total_seconds()), -s.timestamp()))
+
+    upcoming = [s for s in starts if s > now]
+    if not upcoming:
+        return None, 'window already passed'
+
+    for start in upcoming:
+        end = start + timedelta(minutes=duration)
+        if not any(start < b_end and b_start < end for b_start, b_end, _ in busy):
+            return start, None
+
+    return None, 'no free slot'
 
 
-def determine_workout_schedule(year, month, solidcore_schedule, workout_rotation, start_day=1, vacation_days=None):
+def session_minutes(definition):
+    """Total length of a session: warm-up + main + Stairmaster + cooldown."""
+    return sum(
+        definition[part]['minutes']
+        for part in ('warmup', 'main', 'stairmaster', 'cooldown')
+        if part in definition
+    )
+
+
+def build_schedule(year, month, start_day, plan, solidcore_schedule, vacation_days, day_index, now):
     """
-    Generate gym workout schedule for the month using V2 logic.
-
-    Args:
-        year: Integer year
-        month: Integer month
-        solidcore_schedule: Dict from identify_solidcore_classes()
-        workout_rotation: List of workout types to cycle through
-        start_day: Integer day of month to start scheduling from (default: 1)
+    Build the month's sessions.
 
     Returns:
-        list: List of dicts with {date, event_type, workout_type, start_time, duration_minutes}
-
-    V2 Scheduling Logic:
-
-    Two Event Types:
-        1. full_workout: Complete workout (weights + cardio) - ADVANCES rotation
-        2. cardio_only: Just cardio after Solidcore - DOES NOT advance rotation
-
-    Weekdays:
-        Monday/Friday: full_workout at 7:15 AM (finish by 9 AM)
-        Tue/Wed/Thu:
-            - WITH Solidcore: cardio_only after Solidcore + 30 min
-            - WITHOUT Solidcore: full_workout at 8 PM
-
-    Weekends:
-        Saturday/Sunday:
-            - Always full_workout
-            - WITH Solidcore: after Solidcore + 30 min
-            - WITHOUT Solidcore: 3 PM
-
-    Rotation:
-        Only full_workout events advance the rotation
-        Cardio-only sessions do NOT advance rotation
+        tuple: (sessions, rest_days, skipped)
+            sessions: list of dicts with date, kind, definition, start_time, duration_minutes
+            rest_days: {date_string: busy_minutes}
+            skipped: list of (date_string, reason)
     """
-    schedule = []
-    rotation_index = 0
-    vacation_days = vacation_days or set()
+    cfg = plan['schedule']
+    order = plan['theme_order']
+    step = cfg['slot_step_minutes']
+    buffer = timedelta(minutes=cfg['solidcore_buffer_minutes'])
+    search = timedelta(minutes=cfg['solidcore_search_minutes'])
 
-    # Get all days in the month
     _, last_day = monthrange(year, month)
+    all_days = [date(year, month, d) for d in range(start_day, last_day + 1)]
 
-    for day in range(start_day, last_day + 1):
-        date = datetime(year, month, day)
-        date_string = date.strftime('%Y-%m-%d')
-        day_of_week = date.weekday()  # 0=Monday, 6=Sunday
+    candidate_days = []
+    for day in all_days:
+        if date_key(day) in vacation_days:
+            logger.info(f"Skipping vacation day: {date_key(day)}")
+        else:
+            candidate_days.append(day)
 
-        # Skip vacation days (multi-day all-day calendar events)
-        if date_string in vacation_days:
-            logger.info(f"Skipping vacation day: {date_string}")
+    rest_days = choose_rest_days(
+        candidate_days,
+        day_index,
+        7 - cfg['sessions_per_week'],
+        cfg['rest_day_tiebreak']
+    )
+
+    sessions = []
+    skipped = []
+
+    for day in candidate_days:
+        key = date_key(day)
+
+        if key in rest_days:
+            logger.info(f"Rest day: {key} ({rest_days[key] / 60:.1f}h booked)")
             continue
 
-        # Determine event type and start time using V2 logic
-        event_type, start_time = determine_event_type(date, day_of_week, solidcore_schedule)
+        busy = day_index.get(key, [])
+        solidcore = solidcore_schedule.get(key)
 
-        if not event_type or not start_time:
+        if solidcore:
+            kind = 'finisher'
+            definition = plan['solidcore_day_finisher']
+        else:
+            kind = 'theme'
+            definition = plan['themes'][order[day.toordinal() % len(order)]]
+
+        duration = session_minutes(definition)
+
+        if solidcore and solidcore['start_time'].hour < 12:
+            # Morning class: finisher goes right after it
+            earliest = solidcore['end_time'] + buffer
+            start, reason = find_slot(duration, earliest, earliest, earliest + search, step, busy, now)
+        else:
+            start, reason = find_slot(
+                duration,
+                at(day, parse_clock(cfg['preferred_start'])),
+                at(day, parse_clock(cfg['earliest_start'])),
+                at(day, parse_clock(cfg['latest_start'])),
+                step,
+                busy,
+                now
+            )
+
+        if start is None:
+            logger.info(f"Skipped {key}: {reason}")
+            skipped.append((key, reason))
             continue
 
-        # Assign workout type based on event type
-        if event_type == "full_workout":
-            workout_type = workout_rotation[rotation_index % len(workout_rotation)]
-            duration = WORKOUT_DURATIONS[workout_type]
+        sessions.append({
+            'date': day,
+            'kind': kind,
+            'definition': definition,
+            'start_time': start,
+            'duration_minutes': duration
+        })
+        logger.info(f"Scheduled {definition['name']} on {key} at {start.strftime('%H:%M')} ({duration} min)")
 
-            # Adjust start time for Monday/Friday based on duration
-            if day_of_week in [0, 4]:
-                start_time = EASTERN.localize(datetime(year, month, day, 19, 0))
-
-            schedule.append({
-                'date': date,
-                'event_type': event_type,
-                'workout_type': workout_type,
-                'start_time': start_time,
-                'duration_minutes': duration
-            })
-
-            logger.info(f"Scheduled FULL WORKOUT: {WORKOUT_TITLES[workout_type]} on {date_string} "
-                       f"at {start_time.strftime('%H:%M')} ({duration} min)")
-
-            # Advance rotation for full workouts
-            rotation_index += 1
-
-        elif event_type == "cardio_only":
-            workout_type = "cardio_only"
-            duration = WORKOUT_DURATIONS["cardio_only"]
-
-            schedule.append({
-                'date': date,
-                'event_type': event_type,
-                'workout_type': workout_type,
-                'start_time': start_time,
-                'duration_minutes': duration
-            })
-
-            logger.info(f"Scheduled CARDIO-ONLY SESSION on {date_string} "
-                       f"at {start_time.strftime('%H:%M')} ({duration} min)")
-
-            # Do NOT advance rotation for cardio-only sessions
-
-    full_workout_count = sum(1 for w in schedule if w['event_type'] == 'full_workout')
-    cardio_only_count = sum(1 for w in schedule if w['event_type'] == 'cardio_only')
-
-    logger.info(f"Generated schedule for {year}-{month:02d}: "
-               f"{full_workout_count} full workouts + {cardio_only_count} cardio sessions = {len(schedule)} total events")
-    return schedule
+    return sessions, rest_days, skipped
 
 
-def format_workout_description(workout_type, workout_plan, progression_state):
-    """
-    Format detailed workout description for calendar event.
+def format_description(definition, effort_note):
+    """Build the multiline calendar description for a session."""
+    total = session_minutes(definition)
 
-    Args:
-        workout_type: String key (e.g., "upper_push", "cardio_only")
-        workout_plan: Loaded workout_plan.json dict
-        progression_state: Loaded progression_state.json dict
-
-    Returns:
-        str: Formatted multiline description with:
-            - Workout name and focus
-            - Warmup exercises
-            - Main exercises with current weights/reps from progression_state
-            - Notes and form cues
-            - Cardio details
-            - Cooldown
-    """
-    # Handle cardio-only sessions
-    if workout_type == "cardio_only":
-        cardio_session = workout_plan['cardio_only_session']
-        lines = [
-            f"🏃 {cardio_session['name'].upper()}",
-            "",
-            cardio_session['description'],
-            "",
-            f"💨 CARDIO:",
-            f"{cardio_session['cardio']['type']} - {cardio_session['cardio']['duration_minutes']} minutes",
-            f"Intensity: {cardio_session['cardio']['intensity']}",
-            "",
-            f"Note: {cardio_session['cardio']['notes']}"
-        ]
-        return '\n'.join(lines)
-
-    # Handle full workout sessions
-    workout = workout_plan['workouts'][workout_type]
-    state = progression_state['workout_states'][workout_type]
-
-    # V2: Use workout completion count for deload instead of week number
-    total_workouts = progression_state['workout_completion_count']['total']
-    next_deload_at = progression_state['deload_schedule']['next_deload_at_workout_count']
-    is_deload = total_workouts >= next_deload_at
-
-    # Start with workout name and focus
     lines = [
-        f"🔥 {workout['name'].upper()}",
-        f"Focus: {workout['focus']}",
+        f"🔥 {definition['name'].upper()}",
+        f"Focus: {definition['focus']}",
+        f"Total: {total} min",
+        f"Effort: {effort_note}",
         ""
     ]
 
-    # Deload indicator
-    if is_deload:
-        lines.extend([
-            "⚠️ DELOAD WEEK - Reduce weights by 20%",
-            ""
-        ])
-
-    # Warmup section
-    lines.extend([
-        f"⏱️ WARMUP ({workout['warmup']['duration_minutes']} min):"
-    ])
-    for exercise in workout['warmup']['exercises']:
-        lines.append(f"• {exercise}")
+    warmup = definition['warmup']
+    lines.append(f"⏱️ WARM-UP ({warmup['minutes']} min):")
+    lines.extend(f"• {step}" for step in warmup['steps'])
     lines.append("")
 
-    # Main workout section
-    lines.extend([
-        "💪 MAIN WORKOUT:",
-        ""
-    ])
+    main = definition['main']
+    lines.append(f"💪 MAIN BLOCK ({main['minutes']} min):")
+    lines.append("")
+    for i, exercise in enumerate(main['exercises'], 1):
+        lines.append(f"{i}. {exercise['name']}: {exercise['prescription']}")
+        lines.append(f"   Swap if busy: {' | '.join(exercise['swaps'])}")
+        lines.append(f"   → {exercise['cue']}")
+        lines.append("")
 
-    for i, exercise_plan in enumerate(workout['main_exercises'], 1):
-        exercise_name = exercise_plan['exercise']
+    if 'stairmaster' in definition:
+        stairs = definition['stairmaster']
+        lines.append(f"🏃 STAIRMASTER ({stairs['minutes']} min):")
+        lines.append(stairs['note'])
+        lines.append("")
 
-        # Get current progression for this exercise (match by exercise key)
-        exercise_key = None
-        for key in state['exercises'].keys():
-            # Match exercise names (simplified matching)
-            if exercise_name.lower().replace(' ', '_').replace('-', '_') in key:
-                exercise_key = key
-                break
-
-        if exercise_key:
-            exercise_state = state['exercises'][exercise_key]
-            current_weight = exercise_state['current_weight_lbs']
-            current_reps = exercise_state['current_reps']
-
-            # V2: Handle ramping for squats
-            if exercise_name.lower() == "squats":
-                ramp_weights = get_ramping_weights(progression_state)
-
-                # Apply deload if applicable
-                if is_deload:
-                    ramp_weights = [int(w * 0.8) for w in ramp_weights]
-
-                # Format with ramping weights
-                lines.extend([
-                    f"{i}. {exercise_name} ({exercise_plan['primary_equipment']})",
-                    f"   Set 1: {current_reps} reps @ {ramp_weights[0]} lbs",
-                    f"   Set 2: {current_reps} reps @ {ramp_weights[1]} lbs",
-                    f"   Set 3: {current_reps} reps @ {ramp_weights[2]} lbs",
-                    f"   Rest: {exercise_plan['rest_seconds']}s",
-                    f"   → {exercise_plan['notes']}",
-                    ""
-                ])
-                continue
-
-            # Apply deload if applicable (non-ramping exercises)
-            if is_deload:
-                current_weight = int(current_weight * 0.8)
-        else:
-            # Fallback to starting weight if not found
-            current_weight = exercise_plan['starting_weight_lbs']
-            current_reps = 12
-
-        # Format exercise info (standard exercises)
-        lines.extend([
-            f"{i}. {exercise_name} ({exercise_plan['primary_equipment']})",
-            f"   {exercise_plan['sets']} sets x {current_reps} reps @ {current_weight} lbs | Rest: {exercise_plan['rest_seconds']}s",
-            f"   → {exercise_plan['notes']}",
-            ""
-        ])
-
-    # Cardio section
-    cardio = workout['cardio']
-    lines.extend([
-        "🏃 CARDIO:",
-        f"{cardio['type']} - {cardio['duration_minutes']} minutes ({cardio['intensity']})",
-        ""
-    ])
-
-    # Cooldown section
-    lines.extend([
-        f"🧘 COOLDOWN ({workout['cooldown']['duration_minutes']} min):",
-        workout['cooldown']['notes']
-    ])
+    cooldown = definition['cooldown']
+    lines.append(f"🧘 COOLDOWN ({cooldown['minutes']} min):")
+    lines.extend(f"• {step}" for step in cooldown['steps'])
 
     return '\n'.join(lines)
 
 
-def create_calendar_event(credentials, title, description, start_datetime, duration_minutes, dry_run=False):
+def delete_gym_events(service, events, cutoff, dry_run=False):
     """
-    Create a Google Calendar event.
-
-    Args:
-        credentials: Google API credentials
-        title: Event title (e.g., "Upper Push")
-        description: Detailed workout description
-        start_datetime: datetime object with timezone
-        duration_minutes: Integer duration
-        dry_run: If True, only log what would be created
+    Delete gym events that start at or after `cutoff`.
 
     Returns:
-        dict: Created event object (or None if dry_run)
+        int: Number of events deleted (or that would be deleted)
     """
+    to_delete = []
+
+    for event in events:
+        if not is_gym_event(event) or 'dateTime' not in event['start']:
+            continue
+
+        if parse_event_dt(event['start']['dateTime']) < cutoff:
+            continue
+
+        to_delete.append(event)
+        prefix = "[DRY RUN] Would delete" if dry_run else "Deleting"
+        logger.info(f"{prefix}: {event.get('summary')} on {event['start']['dateTime']}")
+
+    if not dry_run:
+        for event in to_delete:
+            try:
+                service.events().delete(calendarId=CALENDAR_ID, eventId=event['id']).execute()
+            except Exception as e:
+                logger.error(f"Error deleting event {event.get('summary')}: {e}")
+
+    logger.info(f"{'[DRY RUN] Would delete' if dry_run else 'Deleted'} {len(to_delete)} gym events")
+    return len(to_delete)
+
+
+def create_calendar_event(service, session, plan, dry_run=False):
+    """Create one session as a Google Calendar event."""
+    definition = session['definition']
+    title = f"{definition['name']} · {session['duration_minutes']} min"
+    start = session['start_time']
+
     if dry_run:
-        logger.info(f"[DRY RUN] Would create event: {title} on "
-                   f"{start_datetime.strftime('%Y-%m-%d %H:%M')} ({duration_minutes} min)")
+        logger.info(f"[DRY RUN] Would create event: {title} on {start.strftime('%Y-%m-%d %H:%M')}")
         return None
-
-    service = build('calendar', 'v3', credentials=credentials)
-
-    end_datetime = start_datetime + timedelta(minutes=duration_minutes)
 
     event = {
         'summary': title,
-        'description': description,
-        'location': 'Planet Fitness',
-        'start': {
-            'dateTime': start_datetime.isoformat(),
-            'timeZone': 'America/New_York',
-        },
+        'description': format_description(definition, plan['program_info']['effort_note']),
+        'location': plan['schedule']['location'],
+        'colorId': definition['color_id'],
+        'start': {'dateTime': start.isoformat(), 'timeZone': 'America/New_York'},
         'end': {
-            'dateTime': end_datetime.isoformat(),
+            'dateTime': (start + timedelta(minutes=session['duration_minutes'])).isoformat(),
             'timeZone': 'America/New_York',
         },
+        'extendedProperties': {'private': {GYM_MARKER_KEY: 'true'}},
     }
 
     try:
-        created_event = service.events().insert(calendarId=CALENDAR_ID, body=event).execute()
-        logger.info(f"Created event: {title} on {start_datetime.strftime('%Y-%m-%d %H:%M')}")
-        return created_event
+        created = service.events().insert(calendarId=CALENDAR_ID, body=event).execute()
+        logger.info(f"Created event: {title} on {start.strftime('%Y-%m-%d %H:%M')}")
+        return created
     except Exception as e:
         logger.error(f"Error creating event {title}: {e}")
         return None
 
 
-def update_progression_state(progression_state, schedule):
-    """
-    Update progression state after scheduling month (V2).
-
-    Args:
-        progression_state: Current progression_state dict
-        schedule: List of scheduled workouts from determine_workout_schedule()
-
-    Returns:
-        dict: Updated progression_state
-
-    V2 Logic:
-    - Count full workouts by type (cardio-only does NOT count)
-    - Update workout_completion_count for each workout type
-    - Check if deload threshold reached (every 8 full workouts)
-    - Update next_deload_at_workout_count if needed
-    - Increment current_week based on full workouts (approximate)
-    - Add entry to progression_history with changes
-    """
-    old_week = progression_state['current_week']
-    old_total = progression_state['workout_completion_count']['total']
-
-    # Count full workouts by type (ignore cardio-only)
-    workout_counts = {}
-    for workout in schedule:
-        if workout['event_type'] == 'full_workout':
-            workout_type = workout['workout_type']
-            workout_counts[workout_type] = workout_counts.get(workout_type, 0) + 1
-
-    # Update progression state
-    for workout_type, count in workout_counts.items():
-        progression_state['workout_completion_count'][workout_type] += count
-
-    # Update total
-    new_total_workouts = sum(workout_counts.values())
-    progression_state['workout_completion_count']['total'] = old_total + new_total_workouts
-
-    # Update current week (approximate, based on ~4 workouts per week)
-    num_weeks = max(1, new_total_workouts // 4)
-    new_week = old_week + num_weeks
-    progression_state['current_week'] = new_week
-
-    progression_state['last_updated'] = datetime.now().strftime('%Y-%m-%d')
-
-    # Check if we've reached deload threshold
-    next_deload_at = progression_state['deload_schedule']['next_deload_at_workout_count']
-    if progression_state['workout_completion_count']['total'] >= next_deload_at:
-        # Schedule next deload 8 workouts from now
-        progression_state['deload_schedule']['next_deload_at_workout_count'] = next_deload_at + 8
-        logger.info(f"Deload threshold reached! Next deload will be at workout count {next_deload_at + 8}")
-
-    # Add to history
-    history_entry = {
-        'date': progression_state['last_updated'],
-        'old_week': old_week,
-        'new_week': new_week,
-        'weeks_scheduled': num_weeks,
-        'full_workouts_added': new_total_workouts,
-        'total_workout_count': progression_state['workout_completion_count']['total']
-    }
-
-    if 'changes' not in progression_state['progression_history']:
-        progression_state['progression_history']['changes'] = []
-
-    progression_state['progression_history']['changes'].append(history_entry)
-
-    logger.info(f"Progression updated: Week {old_week} → Week {new_week}, "
-               f"Total workouts: {old_total} → {progression_state['workout_completion_count']['total']}")
-
-    return progression_state
-
-
 def main():
-    """Main execution function."""
-    # Parse command-line arguments
     parser = argparse.ArgumentParser(
         description='Generate gym workout calendar events for a month'
     )
     parser.add_argument(
         '--month',
         required=True,
-        help='Target month in YYYY-MM format (e.g., 2025-12)'
+        help='Target month in YYYY-MM format (e.g., 2026-12)'
     )
     parser.add_argument(
         '--dry-run',
         action='store_true',
-        help='Preview what would be created without actually creating events'
+        help='Preview what would be created without changing the calendar'
     )
-
     args = parser.parse_args()
 
-    # Parse month argument
     try:
         year, month = map(int, args.month.split('-'))
         if not (1 <= month <= 12):
             raise ValueError("Month must be between 1 and 12")
-    except ValueError as e:
-        logger.error(f"Invalid month format: {args.month}. Use YYYY-MM format (e.g., 2025-12)")
+    except ValueError:
+        logger.error(f"Invalid month format: {args.month}. Use YYYY-MM format (e.g., 2026-12)")
         sys.exit(1)
 
     dry_run = args.dry_run
@@ -802,116 +537,66 @@ def main():
     logger.info("=" * 70)
 
     try:
-        # 1. SETUP
         logger.info("\n1. SETUP")
         logger.info("-" * 70)
+        service = build('calendar', 'v3', credentials=authenticate())
+        plan = load_json('workout_plan.json')
+        logger.info(f"Program: {plan['program_info']['name']}")
 
-        # Authenticate
-        logger.info("Authenticating with Google Calendar API...")
-        credentials = authenticate()
-
-        # Load workout plan and progression state
-        logger.info("Loading workout plan...")
-        workout_plan = load_json('workout_plan.json')
-
-        logger.info("Loading progression state...")
-        progression_state = load_json('progression_state.json')
-
-        logger.info(f"Current week: {progression_state['current_week']}")
-        logger.info(f"Total workouts completed: {progression_state['workout_completion_count']['total']}")
-        logger.info(f"Next deload at workout count: {progression_state['deload_schedule']['next_deload_at_workout_count']}")
-
-        # 2. CALENDAR ANALYSIS
         logger.info("\n2. CALENDAR ANALYSIS")
         logger.info("-" * 70)
-
-        events = get_month_calendar_events(credentials, year, month)
-        solidcore_schedule = identify_solidcore_classes(events)
+        events = get_month_calendar_events(service, year, month)
+        keywords = plan['schedule']['solidcore_keywords']
+        solidcore_schedule = identify_solidcore_classes(events, keywords)
         vacation_days = identify_vacation_days(events)
+        day_index = build_day_index(events, keywords)
 
-        # Determine start day: if scheduling current month, start from today
-        today = datetime.now(EASTERN)
-        if year == today.year and month == today.month:
-            start_day = today.day
+        now = datetime.now(EASTERN)
+        if year == now.year and month == now.month:
+            start_day = now.day
             logger.info(f"Current month detected — scheduling from day {start_day} onwards")
         else:
             start_day = 1
-            logger.info(f"Future month — scheduling full month from day 1")
+            logger.info("Future month — scheduling full month from day 1")
 
-        # 3. DELETE EXISTING GYM EVENTS (from start_day onwards)
-        logger.info("\n3. DELETE EXISTING GYM EVENTS")
+        logger.info("\n3. GENERATE SCHEDULE")
         logger.info("-" * 70)
+        sessions, rest_days, skipped = build_schedule(
+            year, month, start_day, plan, solidcore_schedule, vacation_days, day_index, now
+        )
 
-        deleted_count = delete_gym_events(credentials, year, month, start_day, dry_run)
-
-        # 4. GENERATE WORKOUT SCHEDULE (from start_day onwards)
-        logger.info("\n4. GENERATE WORKOUT SCHEDULE")
+        logger.info("\n4. DELETE EXISTING GYM EVENTS")
         logger.info("-" * 70)
+        # Never delete a session that has already started
+        cutoff = max(at(date(year, month, start_day), time(0, 0)), now)
+        deleted_count = delete_gym_events(service, events, cutoff, dry_run)
 
-        workout_rotation = workout_plan['scheduling_rules']['workout_rotation']
-        schedule = determine_workout_schedule(year, month, solidcore_schedule, workout_rotation, start_day, vacation_days)
-
-        # 5. CREATE CALENDAR EVENTS
         logger.info("\n5. CREATE CALENDAR EVENTS")
         logger.info("-" * 70)
-
         created_count = 0
-        full_workout_count = 0
-        cardio_only_count = 0
-
-        for workout in schedule:
-            # Handle different titles for event types
-            if workout['workout_type'] == 'cardio_only':
-                title = "Cardio Session - Post Solidcore"
-                cardio_only_count += 1
-            else:
-                title = WORKOUT_TITLES[workout['workout_type']]
-                full_workout_count += 1
-
-            description = format_workout_description(
-                workout['workout_type'],
-                workout_plan,
-                progression_state
-            )
-
-            event = create_calendar_event(
-                credentials,
-                title,
-                description,
-                workout['start_time'],
-                workout['duration_minutes'],
-                dry_run
-            )
-
+        for session in sessions:
+            event = create_calendar_event(service, session, plan, dry_run)
             if event or dry_run:
                 created_count += 1
 
-        # 6. UPDATE PROGRESSION STATE
-        logger.info("\n6. PROGRESSION STATE")
-        logger.info("-" * 70)
+        finisher_count = sum(1 for s in sessions if s['kind'] == 'finisher')
 
-        # NOTE: Progression state is NOT automatically updated by the scheduler.
-        # The scheduler only SCHEDULES workouts - it doesn't track completion.
-        # You must manually update progression_state.json as you complete workouts.
-        logger.info(f"Current progression state:")
-        logger.info(f"  - Total workouts completed: {progression_state['workout_completion_count']['total']}")
-        logger.info(f"  - Current week: {progression_state['current_week']}")
-        logger.info(f"  - Next deload at: {progression_state['deload_schedule']['next_deload_at_workout_count']} workouts")
-        logger.info(f"\nNote: Manually update progression_state.json after each completed workout.")
-
-        # 7. SUMMARY
-        logger.info("\n7. SUMMARY")
+        logger.info("\n6. SUMMARY")
         logger.info("=" * 70)
         logger.info(f"Month: {year}-{month:02d}")
         logger.info(f"Solidcore classes found: {len(solidcore_schedule)}")
         logger.info(f"Vacation days skipped: {len(vacation_days)}")
         logger.info(f"Gym events deleted: {deleted_count}")
-        logger.info(f"\nEvents created:")
-        logger.info(f"  - Full workouts: {full_workout_count}")
-        logger.info(f"  - Cardio sessions: {cardio_only_count}")
-        logger.info(f"  - Total events: {created_count}")
+        logger.info(f"Sessions created: {created_count} "
+                    f"({created_count - finisher_count} themed, {finisher_count} Solidcore-day finishers)")
+        if rest_days:
+            rest_text = ', '.join(f"{k} ({m / 60:.1f}h)" for k, m in sorted(rest_days.items()))
+            logger.info(f"Rest days (busiest of each week): {rest_text}")
+        if skipped:
+            skipped_text = ', '.join(f"{k} ({reason})" for k, reason in skipped)
+            logger.info(f"Skipped days: {skipped_text}")
         if dry_run:
-            logger.info("\n[DRY RUN] No changes were made to calendar or progression state")
+            logger.info("\n[DRY RUN] No changes were made to the calendar")
         else:
             logger.info(f"\n✓ Successfully scheduled {created_count} events!")
         logger.info("=" * 70)
