@@ -41,13 +41,13 @@ Both scripts share a single OAuth2 credential and virtual environment at the rep
 - Duplicate-safe — checks for existing events before creating
 
 ### Gym Scheduler
-- **5 sessions a week**, about 40 min each, starting at 8:00 AM (slides to the nearest free slot between 7:30 and 10:00 AM)
+- **4 sessions a week** (configurable), about 40 min each, starting at 8:00 AM (slides to the nearest free slot between 7:30 and 10:00 AM)
 - **Rest days**: the busiest days of each week, based on booked calendar hours
 - **Solidcore days**: a short 20 min Stairmaster finisher, in the morning for an evening class or 30 min after a morning class
 - **Vacation days**: multi-day all-day calendar events are detected and skipped automatically
 
 ### Workout Themes
-Four full-body themes rotate by date: Core + Glutes → Strength Sculpt → Flow + Mobility → Pilates Burn. Each calendar event lists the exercises, sets and reps, swaps that never need a machine, and a Stairmaster finish. Nothing is tracked, so there is no weight progression or deload. See `gym-split-scheduler/README.md` for details.
+Five themes rotate by date: Legs + Hamstrings → Back + Shoulders → Pilates Burn → Flow + Mobility → Core + Glutes. Each calendar event lists the exercises, sets and reps, swaps that never need a machine, and a Stairmaster finish. Nothing is tracked, so there is no weight progression or deload. See `gym-split-scheduler/README.md` for details.
 
 ## Project Structure
 

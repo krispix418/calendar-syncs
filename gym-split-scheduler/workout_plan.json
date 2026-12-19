@@ -5,7 +5,7 @@
     "effort_note": "Easy-to-moderate effort, about 5-6 out of 10. Stop with 2-3 reps left in the tank and use whatever load feels smooth."
   },
   "schedule": {
-    "sessions_per_week": 5,
+    "sessions_per_week": 4,
     "preferred_start": "08:00",
     "earliest_start": "07:30",
     "latest_start": "10:00",
@@ -33,10 +33,11 @@
     ]
   },
   "theme_order": [
-    "core_glutes",
-    "strength_sculpt",
+    "legs_hamstrings",
+    "back_shoulders",
+    "pilates_burn",
     "flow_mobility",
-    "pilates_burn"
+    "core_glutes"
   ],
   "themes": {
     "core_glutes": {
@@ -64,22 +65,22 @@
             "cue": "Chest tall, knees track over toes."
           },
           {
-            "name": "Cable kickback",
-            "prescription": "3 x 12 per side",
+            "name": "Dumbbell hip thrust",
+            "prescription": "3 x 12",
             "swaps": [
-              "Donkey kick on the mat",
-              "Standing glute kickback, bodyweight"
+              "Kettlebell hip thrust",
+              "Dumbbell glute bridge on the floor"
             ],
-            "cue": "Move from the hip, keep your back still."
+            "cue": "Back against a bench, chin tucked, squeeze hard at the top."
           },
           {
-            "name": "Glute bridge",
-            "prescription": "3 x 15",
+            "name": "Single-leg glute bridge",
+            "prescription": "3 x 10 per side",
             "swaps": [
-              "Single-leg glute bridge",
-              "Dumbbell hip thrust on a bench"
+              "Glute bridge",
+              "Bridge marches"
             ],
-            "cue": "Ribs down, squeeze at the top for 1 second."
+            "cue": "Hips level, press through the heel."
           },
           {
             "name": "Dead bug",
@@ -110,81 +111,6 @@
         "steps": [
           "Figure-4 stretch, 45 seconds per side",
           "Child's pose, 45 seconds"
-        ]
-      }
-    },
-    "strength_sculpt": {
-      "name": "Strength Sculpt",
-      "focus": "Light full-body strength with kettlebells and dumbbells",
-      "color_id": "3",
-      "warmup": {
-        "minutes": 5,
-        "steps": [
-          "Arm circles x 10",
-          "Bodyweight squats x 10",
-          "Hip hinges x 10",
-          "Shoulder blade squeezes x 12"
-        ]
-      },
-      "main": {
-        "minutes": 22,
-        "exercises": [
-          {
-            "name": "Kettlebell sumo squat",
-            "prescription": "3 x 12",
-            "swaps": [
-              "Dumbbell sumo squat",
-              "Bodyweight sumo squat"
-            ],
-            "cue": "Toes out, sit between your knees."
-          },
-          {
-            "name": "Dumbbell Romanian deadlift",
-            "prescription": "3 x 12",
-            "swaps": [
-              "Kettlebell Romanian deadlift",
-              "Single-leg Romanian deadlift, bodyweight"
-            ],
-            "cue": "Push hips back, soft knees, feel the hamstrings."
-          },
-          {
-            "name": "One-arm kettlebell row",
-            "prescription": "3 x 10 per side",
-            "swaps": [
-              "One-arm dumbbell row",
-              "Bent-over dumbbell row"
-            ],
-            "cue": "Pull the elbow toward your back pocket."
-          },
-          {
-            "name": "Kettlebell shoulder press",
-            "prescription": "3 x 10 per side",
-            "swaps": [
-              "Dumbbell shoulder press",
-              "Light dumbbell lateral raises, 3 x 12"
-            ],
-            "cue": "Ribs stacked over hips, no arching."
-          },
-          {
-            "name": "Plank to downward dog",
-            "prescription": "2 x 8",
-            "swaps": [
-              "Incline push-up",
-              "Knee push-up"
-            ],
-            "cue": "Push the floor away, long spine."
-          }
-        ]
-      },
-      "stairmaster": {
-        "minutes": 10,
-        "note": "Steady, easy pace to finish. Add 5 if you feel good."
-      },
-      "cooldown": {
-        "minutes": 3,
-        "steps": [
-          "Standing quad stretch, 30 seconds per side",
-          "Doorway chest opener, 45 seconds"
         ]
       }
     },
@@ -226,7 +152,7 @@
               "Cossack squat to a comfortable depth",
               "Shallow curtsy lunge"
             ],
-            "cue": "Hold a rack or cable column for balance and keep the range small."
+            "cue": "Hold a rack, wall or sturdy bench for balance and keep the range small."
           },
           {
             "name": "Bird dog",
@@ -331,6 +257,165 @@
         "steps": [
           "Hip flexor stretch, 45 seconds per side",
           "Seated forward fold, 45 seconds"
+        ]
+      }
+    },
+    "legs_hamstrings": {
+      "name": "Legs + Hamstrings",
+      "focus": "Light lower-body strength with kettlebells and dumbbells",
+      "color_id": "3",
+      "warmup": {
+        "minutes": 5,
+        "steps": [
+          "Bodyweight squats x 10",
+          "Hip hinges x 10",
+          "Leg swings x 8 per side",
+          "Glute bridge hold, 30 seconds"
+        ]
+      },
+      "main": {
+        "minutes": 22,
+        "exercises": [
+          {
+            "name": "Kettlebell sumo squat",
+            "prescription": "3 x 12",
+            "swaps": [
+              "Dumbbell sumo squat",
+              "Bodyweight sumo squat"
+            ],
+            "cue": "Toes out, sit between your knees."
+          },
+          {
+            "name": "Dumbbell Romanian deadlift",
+            "prescription": "3 x 12",
+            "swaps": [
+              "Kettlebell Romanian deadlift",
+              "Single-leg Romanian deadlift, bodyweight"
+            ],
+            "cue": "Push hips back, soft knees, feel the hamstrings."
+          },
+          {
+            "name": "Dumbbell step-up",
+            "prescription": "3 x 10 per side",
+            "swaps": [
+              "Low step-up, bodyweight",
+              "Reverse lunge, bodyweight"
+            ],
+            "cue": "Drive through the front heel, control the way down."
+          },
+          {
+            "name": "Single-leg Romanian deadlift",
+            "prescription": "2 x 8 per side",
+            "swaps": [
+              "Staggered-stance Romanian deadlift",
+              "Dumbbell good morning, light"
+            ],
+            "cue": "Hips square, reach long through the back leg."
+          },
+          {
+            "name": "Plank to downward dog",
+            "prescription": "2 x 8",
+            "swaps": [
+              "Incline push-up",
+              "Knee push-up"
+            ],
+            "cue": "Push the floor away, long spine."
+          }
+        ]
+      },
+      "stairmaster": {
+        "minutes": 10,
+        "note": "Steady, easy pace to finish. Add 5 if you feel good."
+      },
+      "cooldown": {
+        "minutes": 3,
+        "steps": [
+          "Standing quad stretch, 30 seconds per side",
+          "Hamstring stretch, 45 seconds per side"
+        ]
+      }
+    },
+    "back_shoulders": {
+      "name": "Back + Shoulders",
+      "focus": "Rows and shoulders with dumbbells and kettlebells, plus easy triceps",
+      "color_id": "9",
+      "warmup": {
+        "minutes": 5,
+        "steps": [
+          "Arm circles x 10",
+          "Cat-cow x 10",
+          "Shoulder blade squeezes x 12",
+          "Incline push-up x 8"
+        ]
+      },
+      "main": {
+        "minutes": 17,
+        "exercises": [
+          {
+            "name": "One-arm kettlebell row",
+            "prescription": "3 x 10 per side",
+            "swaps": [
+              "One-arm dumbbell row",
+              "Bent-over dumbbell row"
+            ],
+            "cue": "Pull the elbow toward your back pocket."
+          },
+          {
+            "name": "Chest-supported dumbbell row",
+            "prescription": "3 x 12",
+            "swaps": [
+              "Bent-over dumbbell row",
+              "Prone Y raises on the mat, 2 x 12"
+            ],
+            "cue": "Chest on the incline bench, squeeze shoulder blades together."
+          },
+          {
+            "name": "Dumbbell shoulder press",
+            "prescription": "3 x 10",
+            "swaps": [
+              "Kettlebell shoulder press",
+              "Pike push-up, 2 x 8"
+            ],
+            "cue": "Ribs stacked over hips, no arching."
+          },
+          {
+            "name": "Dumbbell lateral raise",
+            "prescription": "3 x 12",
+            "swaps": [
+              "Kettlebell lateral raise, light",
+              "Plate or water-bottle lateral raise"
+            ],
+            "cue": "Lead with the elbows, stop at shoulder height."
+          },
+          {
+            "name": "Bent-over reverse fly",
+            "prescription": "3 x 12",
+            "swaps": [
+              "Prone reverse fly on the incline bench",
+              "Prone T raises on the mat"
+            ],
+            "cue": "Soft elbows, squeeze the back of the shoulders."
+          },
+          {
+            "name": "Overhead dumbbell triceps extension",
+            "prescription": "2 x 12",
+            "swaps": [
+              "Bench dips",
+              "Close-grip push-up"
+            ],
+            "cue": "Elbows pointed forward, full stretch behind your head."
+          }
+        ]
+      },
+      "stairmaster": {
+        "minutes": 15,
+        "note": "Easy-to-moderate pace. Low on energy? Do 10. Feeling great? Go 20."
+      },
+      "cooldown": {
+        "minutes": 3,
+        "steps": [
+          "Doorway chest opener, 45 seconds",
+          "Child's pose with arms reaching long, 45 seconds"
         ]
       }
     }
