@@ -64,22 +64,22 @@
             "cue": "Chest tall, knees track over toes."
           },
           {
-            "name": "Cable kickback",
-            "prescription": "3 x 12 per side",
+            "name": "Dumbbell hip thrust",
+            "prescription": "3 x 12",
             "swaps": [
-              "Donkey kick on the mat",
-              "Standing glute kickback, bodyweight"
+              "Kettlebell hip thrust",
+              "Dumbbell glute bridge on the floor"
             ],
-            "cue": "Move from the hip, keep your back still."
+            "cue": "Back against a bench, chin tucked, squeeze hard at the top."
           },
           {
-            "name": "Glute bridge",
-            "prescription": "3 x 15",
+            "name": "Single-leg glute bridge",
+            "prescription": "3 x 10 per side",
             "swaps": [
-              "Single-leg glute bridge",
-              "Dumbbell hip thrust on a bench"
+              "Glute bridge",
+              "Bridge marches"
             ],
-            "cue": "Ribs down, squeeze at the top for 1 second."
+            "cue": "Hips level, press through the heel."
           },
           {
             "name": "Dead bug",
@@ -226,7 +226,7 @@
               "Cossack squat to a comfortable depth",
               "Shallow curtsy lunge"
             ],
-            "cue": "Hold a rack or cable column for balance and keep the range small."
+            "cue": "Hold a rack, wall or sturdy bench for balance and keep the range small."
           },
           {
             "name": "Bird dog",
