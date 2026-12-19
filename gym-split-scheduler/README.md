@@ -17,7 +17,8 @@ Schedules a light, Pilates-meets-strength routine as morning Google Calendar eve
 | Theme | Feel | Stairmaster |
 |---|---|---|
 | Core + Glutes | Goblet squats, dumbbell hip thrusts, bridges, Pilates core | 15 min |
-| Strength Sculpt | Kettlebell and dumbbell strength with Romanian deadlifts | 10 min |
+| Legs + Hamstrings | Kettlebell and dumbbell lower body with Romanian deadlifts | 10 min |
+| Back + Shoulders | Rows, shoulder press, lateral raises, easy triceps | 15 min |
 | Flow + Mobility | Easy day: mobility flow plus beginner dragon squats | 20 min |
 | Pilates Burn | Slow-tempo legs, hamstring bridges, crunches and planks | 15 min |
 
