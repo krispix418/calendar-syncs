@@ -168,7 +168,7 @@ def identify_solidcore_classes(events, keywords):
     return solidcore_schedule
 
 
-def identify_vacation_days(events):
+def identify_vacation_days(events, ignore_titles=()):
     """
     Find dates covered by multi-day all-day events (assumed to be vacation/travel).
 
@@ -176,6 +176,7 @@ def identify_vacation_days(events):
         set: Date strings (YYYY-MM-DD) to skip when scheduling
     """
     vacation_days = set()
+    ignored = {title.strip().lower() for title in ignore_titles}
 
     for event in events:
         start = event.get('start', {})
@@ -191,6 +192,10 @@ def identify_vacation_days(events):
             continue
 
         title = event.get('summary', 'Unknown')
+        if title.strip().lower() in ignored:
+            logger.info(f"Not treating as vacation: \"{title}\"")
+            continue
+
         current = start_date
         while current < end_date:
             vacation_days.add(date_key(current))
@@ -251,12 +256,13 @@ def busy_minutes(day_index, key):
     )
 
 
-def choose_rest_days(candidate_days, day_index, rest_per_week, tiebreak_order):
+def choose_rest_days(candidate_days, day_index, rest_per_week, tiebreak_order, protected=()):
     """
     Pick the busiest days of each week as rest days.
 
     A partial week gets a proportional share of rest days. Ties go to
-    whichever weekday comes first in tiebreak_order.
+    whichever weekday comes first in tiebreak_order. Dates in `protected`
+    (Solidcore days) are never picked.
 
     Returns:
         dict: {date_string: busy_minutes} for the chosen rest days
@@ -272,7 +278,8 @@ def choose_rest_days(candidate_days, day_index, rest_per_week, tiebreak_order):
     rest_days = {}
     for _, days in sorted(weeks.items()):
         quota = (rest_per_week * len(days)) // 7
-        ranked = sorted(days, key=lambda d: (-busy_minutes(day_index, date_key(d)), tiebreak_rank(d)))
+        eligible = [d for d in days if date_key(d) not in protected]
+        ranked = sorted(eligible, key=lambda d: (-busy_minutes(day_index, date_key(d)), tiebreak_rank(d)))
         for day in ranked[:quota]:
             rest_days[date_key(day)] = busy_minutes(day_index, date_key(day))
 
@@ -345,7 +352,8 @@ def build_schedule(year, month, start_day, plan, solidcore_schedule, vacation_da
         candidate_days,
         day_index,
         7 - cfg['sessions_per_week'],
-        cfg['rest_day_tiebreak']
+        cfg['rest_day_tiebreak'],
+        protected=set(solidcore_schedule)
     )
 
     sessions = []
@@ -549,7 +557,7 @@ def main():
         events = get_month_calendar_events(service, year, month)
         keywords = plan['schedule']['solidcore_keywords']
         solidcore_schedule = identify_solidcore_classes(events, keywords)
-        vacation_days = identify_vacation_days(events)
+        vacation_days = identify_vacation_days(events, plan['schedule'].get('not_vacation_titles', []))
         day_index = build_day_index(events, keywords)
 
         now = datetime.now(EASTERN)
