@@ -7,8 +7,8 @@ Schedules a light, Pilates-meets-strength routine as morning Google Calendar eve
 - **4 sessions a week to start (set `sessions_per_week` to 5 to ramp up), about 40 min each.** Each session is warm-up, a main block, a Stairmaster finish and a cooldown.
 - **Mornings.** Sessions start at 8:00am. If something is booked, the session moves to the nearest free slot between 7:30 and 10:00am (ties go to the later start). If nothing fits, that day is skipped and listed in the run summary.
 - **Rest days are your busiest days.** Each week, the days with the most booked hours become rest days (7 minus `sessions_per_week`, so 3). All-day, declined and "free" events don't count, and neither do gym or Solidcore events. A partial week gets a proportional share (4 days left means 1 rest day). When days tie, the weekday order in `rest_day_tiebreak` decides, which also covers months you schedule before your calendar fills up. Re-run closer to the month to re-pick rest days from what's actually booked.
-- **Solidcore days get a short Stairmaster finisher.** 20 min: a quick warm-up, 15 min on the Stairmaster and a stretch. For an evening or midday class it goes in the morning slot. For a morning class (starts before noon) it goes 30 min after class ends.
-- **Vacation days are skipped.** Any multi-day all-day event counts as a vacation, including reminders.
+- **Solidcore days get a short Stairmaster finisher.** They are never picked as rest days. 20 min: a quick warm-up, 15 min on the Stairmaster and a stretch. For an evening or midday class it goes in the morning slot. For a morning class (starts before noon) it goes 30 min after class ends.
+- **Vacation days are skipped.** Any multi-day all-day event counts as a vacation, including reminders, unless its exact title is listed in `not_vacation_titles`.
 - **Themes rotate by date.** The theme is picked from the calendar date, so re-running never reshuffles your week, and two back-to-back days never repeat a theme.
 - **Nothing is tracked.** Pick whatever load feels like a 5-6 out of 10. There is no weight progression and no deload.
 
@@ -54,6 +54,7 @@ Everything lives in `workout_plan.json`.
 | `schedule.solidcore_search_minutes` | How far after a class the finisher may slide |
 | `schedule.location` | Event location (the building gym) |
 | `schedule.rest_day_tiebreak` | Weekday order used when days are equally busy |
+| `schedule.not_vacation_titles` | Multi-day all-day event titles that should not block workouts |
 | `schedule.solidcore_keywords` | Title words that mark an event as a Solidcore class |
 | `theme_order` | Rotation order of the themes |
 | `themes` / `solidcore_day_finisher` | Exercises, swaps, cues and timings. Session length is the sum of its section minutes |

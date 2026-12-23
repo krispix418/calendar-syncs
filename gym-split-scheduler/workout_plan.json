@@ -30,6 +30,9 @@
       "advanced50",
       "full body",
       "power30"
+    ],
+    "not_vacation_titles": [
+      "chris in boston"
     ]
   },
   "theme_order": [
