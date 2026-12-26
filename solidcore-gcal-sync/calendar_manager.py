@@ -182,8 +182,8 @@ def _is_duplicate(class_event: Dict, existing_events: List[Dict]) -> bool:
     Check if a class event already exists in the calendar.
 
     An event is considered a duplicate if it has:
-    - Same title (or very similar)
     - Same start time (within 1 minute tolerance)
+    - Same or similar title, or is otherwise recognizably a Solidcore class
 
     Args:
         class_event: Class dictionary to check
@@ -230,7 +230,14 @@ def _is_duplicate(class_event: Dict, existing_events: List[Dict]) -> bool:
             time_diff = abs((class_start - existing_start).total_seconds())
             time_match = time_diff < 60  # 1 minute tolerance
 
-            if title_match and time_match:
+            # The same class can be on the calendar under a longer title
+            # (e.g. added by MindBody), so any Solidcore event at this time counts
+            existing_is_solidcore = (
+                AUTO_CREATED_MARKER in existing.get('description', '').lower() or
+                any(k in existing_title for k in SOLIDCORE_TITLE_KEYWORDS)
+            )
+
+            if time_match and (title_match or existing_is_solidcore):
                 return True
 
         return False
