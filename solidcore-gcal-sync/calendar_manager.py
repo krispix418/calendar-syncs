@@ -24,7 +24,7 @@ EASTERN_TZ = pytz.timezone('America/New_York')
 AUTO_CREATED_MARKER = 'auto-created by solidcore calendar sync'
 SOLIDCORE_TITLE_KEYWORDS = (
     'solidcore', 'signature50', 'focus50', 'advanced65', 'advanced50',
-    'full body', 'power30',
+    'full body', 'power30', 'self studio',
 )
 
 

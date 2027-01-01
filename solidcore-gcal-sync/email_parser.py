@@ -25,6 +25,11 @@ logger = logging.getLogger(__name__)
 
 # Constants
 CLASS_DURATION_MINUTES = 50
+SELF_STUDIO_DURATION_MINUTES = 60  # not stated in the emails
+SELF_STUDIO_SUBJECT = re.compile(
+    r'The Self Studio Reservation for (.+) on (\d{1,2}/\d{1,2}/\d{4}) at (\d{1,2}:\d{2}\s*[AP]M)',
+    re.IGNORECASE
+)
 EASTERN_TZ = pytz.timezone('America/New_York')
 
 
@@ -95,6 +100,55 @@ def get_solidcore_classes(credentials, days_back=30) -> List[Dict]:
     except Exception as e:
         logger.error(f"Unexpected error in get_solidcore_classes: {e}")
         raise
+
+
+def parse_self_studio_subject(subject: str) -> Optional[Dict]:
+    """
+    Build a class event from a Self Studio reservation subject, e.g.
+    "The Self Studio Reservation for Hot Mat Pilates on 12/28/2026 at 7:00 PM".
+    """
+    match = SELF_STUDIO_SUBJECT.search(' '.join(subject.split()))
+    if not match:
+        return None
+
+    name, date_str, time_str = match.groups()
+    time_str = time_str.upper().replace(' ', '')
+    start = EASTERN_TZ.localize(
+        datetime.strptime(f'{date_str} {time_str}', '%m/%d/%Y %I:%M%p')
+    )
+    end = start + timedelta(minutes=SELF_STUDIO_DURATION_MINUTES)
+
+    return {
+        'title': f'Self Studio: {name.strip()}',
+        'start_time': start.isoformat(),
+        'end_time': end.isoformat(),
+        'location': 'The Self Studio',
+        'description': '---\nAuto-created by Solidcore Calendar Sync'
+    }
+
+
+def get_self_studio_classes(credentials, days_back=30) -> List[Dict]:
+    """Fetch and parse The Self Studio reservation emails from Gmail."""
+    service = build('gmail', 'v1', credentials=credentials)
+    after_date = (datetime.now() - timedelta(days=days_back)).strftime('%Y/%m/%d')
+    query = f'from:mindbodyonline.com subject:"The Self Studio Reservation" after:{after_date}'
+    logger.info(f"Searching for emails with query: {query}")
+
+    results = service.users().messages().list(
+        userId='me', q=query, maxResults=100
+    ).execute()
+
+    classes = []
+    for message in results.get('messages', []):
+        full = service.users().messages().get(
+            userId='me', id=message['id'], format='metadata', metadataHeaders=['Subject']
+        ).execute()
+        class_event = parse_self_studio_subject(_get_header(full['payload']['headers'], 'Subject'))
+        if class_event:
+            classes.append(class_event)
+            logger.info(f"Successfully parsed class: {class_event['title']}")
+
+    return classes
 
 
 def _parse_email(service, message_id: str) -> Optional[Dict]:

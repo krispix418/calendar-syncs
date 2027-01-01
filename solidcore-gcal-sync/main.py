@@ -30,7 +30,7 @@ from typing import Dict
 
 # Add parent directory to path for auth module
 sys.path.append('..')
-from email_parser import get_solidcore_classes, get_solidcore_cancellations
+from email_parser import get_solidcore_classes, get_self_studio_classes, get_solidcore_cancellations
 from calendar_manager import create_calendar_events, delete_calendar_events
 
 # Import auth module with directory change handling
@@ -160,6 +160,7 @@ def main(days_back: int = 30, dry_run: bool = False):
         print("-" * 60)
         try:
             classes = get_solidcore_classes(credentials, days_back=days_back)
+            classes += get_self_studio_classes(credentials, days_back=days_back)
 
             if not classes:
                 print("ℹ No new Solidcore class confirmations found in your email.\n")
